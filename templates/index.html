@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>To-Do</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 60px 16px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.08);
+      width: 100%;
+      max-width: 540px;
+      padding: 36px;
+      height: fit-content;
+    }
+
+    h1 { font-size: 1.6rem; font-weight: 700; color: #111; margin-bottom: 8px; }
+
+    .stats { font-size: 0.85rem; color: #999; margin-bottom: 28px; }
+
+    /* Add form */
+    .add-form { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+
+    .add-form input[type="text"] {
+      flex: 1;
+      min-width: 160px;
+      padding: 11px 14px;
+      border: 1.5px solid #ddd;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .add-form input[type="text"]:focus { border-color: #6c63ff; }
+
+    .add-form select {
+      padding: 11px 12px;
+      border: 1.5px solid #ddd;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      background: #fff;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .add-form button {
+      padding: 11px 20px;
+      background: #6c63ff;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+    .add-form button:hover { background: #574fd6; }
+
+    /* Filter tabs */
+    .filters { display: flex; gap: 6px; margin-bottom: 20px; }
+    .filters a {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #777;
+      text-decoration: none;
+      background: #f0f2f5;
+      transition: all 0.15s;
+    }
+    .filters a:hover { background: #e4e6ea; color: #333; }
+    .filters a.active { background: #6c63ff; color: #fff; }
+
+    /* Task list */
+    .empty { color: #aaa; text-align: center; padding: 32px 0; font-size: 0.95rem; }
+
+    ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #f8f9fb;
+      border-radius: 10px;
+      padding: 13px 14px;
+      border-left: 4px solid transparent;
+    }
+    li.priority-high   { border-left-color: #e74c3c; }
+    li.priority-medium { border-left-color: #f39c12; }
+    li.priority-low    { border-left-color: #2ecc71; }
+    li.done-task       { opacity: 0.5; border-left-color: #ccc; }
+
+    .task-info { flex: 1; min-width: 0; }
+    .task-title {
+      font-size: 0.95rem;
+      color: #222;
+      word-break: break-word;
+    }
+    li.done-task .task-title { text-decoration: line-through; color: #888; }
+
+    .task-meta { font-size: 0.75rem; color: #aaa; margin-top: 3px; }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      flex-shrink: 0;
+    }
+    .badge-high   { background: #fdecea; color: #c0392b; }
+    .badge-medium { background: #fef9ec; color: #b7770d; }
+    .badge-low    { background: #eafaf1; color: #1e8449; }
+
+    .actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .action-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 5px 7px;
+      border-radius: 7px;
+      transition: background 0.15s, color 0.15s;
+      color: #bbb;
+      text-decoration: none;
+      line-height: 1;
+    }
+    .action-btn:hover.complete { background: #eafaf1; color: #27ae60; }
+    .action-btn:hover.remove   { background: #fdecea; color: #e74c3c; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>To-Do</h1>
+    <p class="stats">
+      {{ counts['active'] or 0 }} active &middot;
+      {{ counts['done'] or 0 }} completed &middot;
+      {{ counts['total'] or 0 }} total
+    </p>
+
+    <form class="add-form" action="/add" method="post">
+      <input type="text" name="task" placeholder="Add a task…" autocomplete="off" autofocus required />
+      <select name="priority">
+        <option value="high">High</option>
+        <option value="medium" selected>Medium</option>
+        <option value="low">Low</option>
+      </select>
+      <button type="submit">Add</button>
+    </form>
+
+    <div class="filters">
+      <a href="/?filter=active" class="{{ 'active' if filter == 'active' }}">Active</a>
+      <a href="/?filter=done"   class="{{ 'active' if filter == 'done' }}">Done</a>
+      <a href="/?filter=all"    class="{{ 'active' if filter == 'all' }}">All</a>
+    </div>
+
+    {% if tasks %}
+    <ul>
+      {% for task in tasks %}
+      <li class="priority-{{ task['priority'] }} {{ 'done-task' if task['done'] }}">
+        <div class="task-info">
+          <div class="task-title">{{ task['title'] }}</div>
+          <div class="task-meta">{{ task['created'] }}</div>
+        </div>
+        <span class="badge badge-{{ task['priority'] }}">{{ task['priority'] }}</span>
+        <div class="actions">
+          {% if not task['done'] %}
+          <a class="action-btn complete" href="/done/{{ task['id'] }}" title="Mark done">&#10003;</a>
+          {% endif %}
+          <a class="action-btn remove" href="/delete/{{ task['id'] }}" title="Delete">&#x2715;</a>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      <p class="empty">Nothing here.</p>
+    {% endif %}
+  </div>
+</body>
+</html>
